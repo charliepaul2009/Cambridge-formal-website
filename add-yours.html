@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add Yours — Cambridge Formal</title>
+<meta name="description" content="RSVP, memories, and photos for Cambridge Formal.">
+<link rel="icon" href="assets/fighting-sioux-head.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261225f">
+</head>
+<body>
+<header class="page-head"><img class="hero-logo" src="assets/fighting-sioux-head.png" alt="Fighting Sioux head"><p class="page-brand"><a href="/">Cambridge Formal</a></p><nav class="hero-nav"><a href="/">Home</a><a href="/formal-2027">Formal 2027</a><a href="/past-formals">Past Formals</a><a href="/members">Members</a><a href="/leadership">Leadership</a><a href="/add-yours" aria-current="page" class="active">Add Yours</a></nav></header>
+<main><section class="section" id="add-yours">
+  <p class="eyebrow dark">RSVP · Memories · Photos</p>
+  <h2>Add Yours</h2>
+  <p class="section-lede">Members can add photos and memories, or RSVP for Formal 2027, using the form below. Submissions go to the organizer for posting.</p>
+  <form id="add-form" novalidate>
+    <label>Your name<input name="name" required autocomplete="name" placeholder="Your name"></label>
+    <label>Email<input name="email" type="email" required autocomplete="email" placeholder="you@example.com"></label>
+    <label>What is this?
+      <select name="type" required>
+        <option value="RSVP">RSVP for Formal 2027</option>
+        <option value="Memory">A memory</option>
+        <option value="Photos">Photos to add</option>
+      </select>
+    </label>
+    <label>Photo link (optional)<input name="photoLink" type="url" placeholder="Link to your photos"></label>
+    <label>Message<textarea name="message" rows="5" required placeholder="RSVP, memory, or note about your photos…"></textarea></label>
+    <button class="btn primary" type="submit">Send to the organizer</button>
+    <p class="form-status" id="form-status" role="status"></p>
+  </form>
+</section></main>
+<footer>
+  <img src="assets/fighting-sioux-head.png" alt="">
+  <p><strong>Cambridge Formal</strong> · An annual weekend, dressed up since 2011.</p>
+  <p>Formal 2027 — June 3–6, 2027 · Park Rapids, MN</p>
+  <nav class="hero-nav"><a href="/">Home</a><a href="/formal-2027">Formal 2027</a><a href="/past-formals">Past Formals</a><a href="/members">Members</a><a href="/leadership">Leadership</a><a href="/add-yours" aria-current="page" class="active">Add Yours</a></nav>
+</footer>
+<script src="app.js?v=20261225f"></script>
+</body>
+</html>
