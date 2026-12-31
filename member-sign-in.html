@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Member Sign In — Cambridge Formal</title>
+<meta name="description" content="Cambridge Formal member sign in.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="assets/fighting-sioux-head.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261230b">
+</head>
+<body>
+<header class="page-head"><img class="hero-logo" src="assets/fighting-sioux-head.png" alt="Fighting Sioux head"><p class="page-brand"><a href="/">Cambridge Formal</a></p><nav class="hero-nav"><a href="/">Home</a><a href="/formal-2027">Formal 2027</a><a href="/past-formals">Past Formals</a><a href="/members">Members</a><a href="/leadership">Leadership</a><a href="/add-yours">Add Yours</a><a href="/member-sign-in" aria-current="page" class="active">Member Sign In</a></nav></header>
+<main><section class="section" id="member-sign-in">
+  <p class="eyebrow dark">Members only</p>
+  <h2>Member Sign In</h2>
+  <p class="section-lede">Enter the member code to see the Formal 2027 address and directions.</p>
+  <form id="member-form" novalidate>
+    <label>Member code<input name="code" type="password" inputmode="numeric" autocomplete="off" required placeholder="Member code"></label>
+    <button class="btn primary" type="submit">Sign in</button>
+    <p class="form-status" id="member-status" role="status"></p>
+  </form>
+  <div id="member-content" hidden></div>
+</section></main>
+<footer>
+  <img src="assets/fighting-sioux-head.png" alt="">
+  <p><strong>Cambridge Formal</strong> · An annual weekend, dressed up since 2011.</p>
+  <p>Formal 2027 — June 3–6, 2027 · Park Rapids, MN</p>
+  <nav class="hero-nav"><a href="/">Home</a><a href="/formal-2027">Formal 2027</a><a href="/past-formals">Past Formals</a><a href="/members">Members</a><a href="/leadership">Leadership</a><a href="/add-yours">Add Yours</a><a href="/member-sign-in" aria-current="page" class="active">Member Sign In</a></nav>
+</footer>
+<script src="app.js?v=20261230a"></script>
+<script>
+(function () {
+  var form = document.getElementById('member-form');
+  var status = document.getElementById('member-status');
+  var content = document.getElementById('member-content');
+  var button = form.querySelector('button[type="submit"]');
+  var checking = false;
+
+  function attempt(code) {
+    var controller = ('AbortController' in window) ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, 8000) : null;
+    var opts = {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: code }),
+      cache: 'no-store'
+    };
+    if (controller) opts.signal = controller.signal;
+    return fetch('/api/member-sign-in', opts).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.text().then(function (text) {
+        var data = null;
+        try { data = JSON.parse(text); } catch (err) { /* non-JSON response */ }
+        return { ok: r.ok, status: r.status, data: data };
+      });
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (checking) return;
+    var code = form.code.value.trim();
+    form.code.value = '';
+    if (!code) { status.textContent = 'Enter the member code.'; return; }
+    checking = true;
+    if (button) button.disabled = true;
+    status.textContent = 'Checking…';
+
+    function finish() {
+      checking = false;
+      if (button) button.disabled = false;
+    }
+    function handle(res) {
+      finish();
+      if (!res.ok || !res.data || !res.data.html) {
+        status.textContent = (res.data && res.data.error) ||
+          'That didn’t go through. Tap Sign in to try again.';
+        return;
+      }
+      status.textContent = '';
+      form.code.value = '';
+      form.hidden = true;
+      form.style.display = 'none';
+      content.innerHTML = res.data.html;
+      content.hidden = false;
+    }
+    function fail() {
+      finish();
+      status.textContent = 'Connection timed out. Check your connection, then tap Sign in to try again.';
+    }
+
+    attempt(code).then(handle, function () {
+      // One automatic retry on timeout / network failure.
+      status.textContent = 'Still checking… retrying.';
+      attempt(code).then(handle, fail);
+    });
+  });
+})();
+</script>
+</body>
+</html>

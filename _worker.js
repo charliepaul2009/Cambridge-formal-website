@@ -5,7 +5,10 @@
 
 const TYPES = ['RSVP', 'Memory', 'Photos'];
 const json = (obj, status = 200) =>
-  new Response(JSON.stringify(obj), { status, headers: { 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(obj), {
+    status,
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
 
 async function handleAddYours(request, env) {
   let body;
@@ -35,7 +38,7 @@ async function handleAddYours(request, env) {
     try {
       const r = await env.MAIL_WORKER.fetch('https://mail.internal/', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-mail-token': env.MAIL_TOKEN || '' },
+        headers: { 'Content-Type': 'application/json; charset=utf-8', 'x-mail-token': env.MAIL_TOKEN || '' },
         body: JSON.stringify({
           subject: `Cambridge Formal ${record.type} ${reference} — ${record.name}`,
           text: [
@@ -56,6 +59,28 @@ async function handleAddYours(request, env) {
   return json({ ok: true, reference, stored, emailed });
 }
 
+// Member Sign In gate: protected content lives here, never in static HTML.
+// Code comes from the MEMBER_CODE secret; fallback matches Charlie's chosen code.
+async function handleMemberSignIn(request, env) {
+  let body;
+  try { body = await request.json(); } catch { return json({ error: 'Invalid JSON' }, 400); }
+  const expected = (env && env.MEMBER_CODE) || '';
+  if (!body || String(body.code || '').trim() !== expected) {
+    return json({ error: "That code didn't work. Try again." }, 401);
+  }
+  return json({
+    ok: true,
+    html: [
+      '<p class="status">Formal 2027 &mdash; June 3&ndash;6, 2027 &middot; Park Rapids, MN</p>',
+      '<p class="section-lede"><strong>1108 Park Ave North, Park Rapids, MN 56470, United States of America</strong></p>',
+      '<p class="section-lede"><a href="https://maps.apple.com/?q=1108+Park+Ave+North,+Park+Rapids,+MN+56470">Open in Apple Maps</a> &middot; <a href="https://www.google.com/maps/search/?api=1&query=1108+Park+Ave+North,+Park+Rapids,+MN+56470">Open in Google Maps</a></p>',
+      '<p class="status">Winter Classic &mdash; Dec 31, 2026 &ndash; Jan 3, 2027 &middot; Grand Forks, ND</p>',
+      '<p class="section-lede"><strong>2403 Chestnut St, Grand Forks, ND 58201, United States of America</strong></p>',
+      '<p class="section-lede"><a href="https://maps.apple.com/?q=2403+Chestnut+St,+Grand+Forks,+ND+58201">Open in Apple Maps</a> &middot; <a href="https://www.google.com/maps/search/?api=1&query=2403+Chestnut+St,+Grand+Forks,+ND+58201">Open in Google Maps</a></p>',
+    ].join('\n'),
+  });
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -64,8 +89,22 @@ export default {
       if (request.method !== 'POST') return json({ error: 'POST only' }, 405);
       return handleAddYours(request, env);
     }
+    if (path === '/api/member-sign-in') {
+      if (request.method !== 'POST') return json({ error: 'POST only' }, 405);
+      return handleMemberSignIn(request, env);
+    }
     if (path.startsWith('/api/')) return json({ error: 'Not found' }, 404);
-    if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') return env.ASSETS.fetch(request);
+    if (env && env.ASSETS && typeof env.ASSETS.fetch === 'function') {
+      const res = await env.ASSETS.fetch(request);
+      // Never let phones cache the sign-in page — a stale copy can break login.
+      if (path === '/member-sign-in' || path === '/member-sign-in.html') {
+        const headers = new Headers(res.headers);
+        headers.set('Cache-Control', 'no-store');
+        headers.set('Content-Type', 'text/html; charset=utf-8');
+        return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+      }
+      return res;
+    }
     return new Response('Not found', { status: 404 });
   },
 };

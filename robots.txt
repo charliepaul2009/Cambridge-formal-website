@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /member-sign-in
+Disallow: /api/
+
+Sitemap: https://cambridgeformal.com/sitemap.xml
